@@ -15,23 +15,34 @@
   </div>
 
   <!-- Loading -->
-  <div class="cart-message" *ngIf="loading">
-    Loading your shopping bag...
+  <div class="cart-layout purchase-loading" *ngIf="loading" role="status" aria-label="Loading shopping bag">
+    <div class="cart-product" aria-hidden="true">
+      <div class="cart-product-image product-skeleton-image"></div>
+      <div class="purchase-lines" aria-hidden="true">
+        <span class="product-skeleton-line"></span>
+        <span class="product-skeleton-line"></span>
+        <span class="product-skeleton-line"></span>
+      </div>
+    </div>
+    <div class="cart-summary product-skeleton-line" aria-hidden="true"></div>
   </div>
 
   <!-- Error -->
-  <div class="cart-message cart-error" *ngIf="error">
+  <div class="cart-message cart-error" role="alert" *ngIf="error">
     {{ error }}
     <button (click)="loadCart()">TRY AGAIN</button>
   </div>
-  <div class="cart-message cart-stock-warning" *ngIf="stockWarning">
+  <div class="cart-message cart-stock-warning" role="status" *ngIf="stockWarning">
     {{ stockWarning }}
   </div>
 
   <!-- Empty Cart -->
   <div class="cart-empty" *ngIf="!loading && !error && cartItems.length === 0">
 
-    <div class="cart-empty-icon">♧</div>
+    <svg aria-hidden="true" class="purchase-empty-icon" viewBox="0 0 24 24" fill="none">
+      <path d="M4 8H20L19 21H5L4 8Z" stroke="currentColor" stroke-width="1.7" />
+      <path d="M9 9V6A3 3 0 0 1 15 6V9" stroke="currentColor" stroke-width="1.7" />
+    </svg>
 
     <p class="cart-eyebrow">YOUR NEXT LOOK IS WAITING</p>
 
@@ -76,7 +87,7 @@
               <h3>{{ item.product?.name || item.name }}</h3>
             </div>
 
-            <button class="cart-remove-mobile" (click)="removeItem(item.variantId)" aria-label="Remove product">
+            <button class="cart-remove-mobile" (click)="removeItem(item.variantId)" [attr.aria-label]="'Remove ' + item.name + ' size ' + item.size">
               ×
             </button>
           </div>
@@ -94,15 +105,15 @@
             {{ stockStatus(item) }}
           </p>
 
-          <div class="cart-quantity">
+          <div class="cart-quantity" role="group" [attr.aria-label]="'Quantity for ' + item.name + ' size ' + item.size">
 
-            <button (click)="updateQuantity(item, -1)" [disabled]="item.quantity <= 1">
+            <button aria-label="Decrease quantity" (click)="updateQuantity(item, -1)" [disabled]="item.quantity <= 1">
               −
             </button>
 
             <span>{{ item.quantity }}</span>
 
-            <button (click)="updateQuantity(item, 1)"
+            <button aria-label="Increase quantity" (click)="updateQuantity(item, 1)"
               [disabled]="item.unavailable || item.quantity >= item.stock
                 || item.quantity >= maxCartItemQuantity">
               +
@@ -110,7 +121,7 @@
 
           </div>
 
-          <button class="cart-remove-desktop" (click)="removeItem(item.variantId)">
+          <button class="cart-remove-desktop" [attr.aria-label]="'Remove ' + item.name + ' size ' + item.size" (click)="removeItem(item.variantId)">
             REMOVE ×
           </button>
 
@@ -122,7 +133,7 @@
             | currency:'INR':'symbol':'1.0-0' }}
           </strong>
 
-          <small class="cart-price-unit">
+          <small>
             {{ item.unitPrice / 100
             | currency:'INR':'symbol':'1.0-0' }} / item
           </small>

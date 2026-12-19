@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from "@angular/common/http";
-import { CurrencyPipe, NgFor, NgIf } from "@angular/common";
-import { Component, HostListener, OnDestroy, OnInit, inject } from "@angular/core";
+import { CurrencyPipe, NgFor, NgIf, NgTemplateOutlet } from "@angular/common";
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, inject } from "@angular/core";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { Subscription, catchError, distinctUntilChanged, map, of, switchMap, tap } from "rxjs";
 import {
@@ -17,7 +17,7 @@ const FALLBACK_IMAGE =
 @Component({
   selector: "app-product-details",
   standalone: true,
-  imports: [CurrencyPipe, NgFor, NgIf, RouterLink],
+  imports: [CurrencyPipe, NgFor, NgIf, NgTemplateOutlet, RouterLink],
   templateUrl: "./product-details.component.html",
 })
 export class ProductDetailsComponent implements OnInit, OnDestroy {
@@ -42,6 +42,8 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
   private imageSwipeStart: { x: number; y: number } | null = null;
   private imageClickSuppressedUntil = 0;
   private previousBodyOverflow: string | null = null;
+  private imageViewerTrigger: HTMLElement | null = null;
+  @ViewChild("imageViewer", { static: true }) private imageViewer?: ElementRef<HTMLDialogElement>;
 
   ngOnInit(): void {
     this.subscription = this.route.paramMap
@@ -100,6 +102,28 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
 
   get colors(): string[] {
     return [...new Set((this.product?.variants || []).map((variant) => variant.color))];
+  }
+
+  get displayColors(): string[] {
+    return this.colors.filter((color) => color?.trim());
+  }
+
+  get displaySizes(): string[] {
+    const sizesInCatalog = new Set(this.product?.variants.map((variant) => variant.size));
+    return this.sizes.filter((size) => sizesInCatalog.has(size));
+  }
+
+  colorPaint(color: string): string | null {
+    const paint = color.toLowerCase().replace(/\s+/g, "");
+    const isNamedColor = /^[a-z]+$/.test(paint) &&
+      !["currentcolor", "transparent", "inherit", "initial", "unset", "revert", "revertlayer"].includes(paint);
+    const isHexColor = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/.test(paint);
+    return (isNamedColor || isHexColor) && CSS.supports("color", paint) ? paint : null;
+  }
+
+  useImageFallback(event: Event): void {
+    const img = event.currentTarget as HTMLImageElement;
+    if (img.src !== FALLBACK_IMAGE) img.src = FALLBACK_IMAGE;
   }
 
   get images(): Product["images"] {
@@ -238,12 +262,15 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
     this.imageSwipeStart = null;
   }
 
-  openImageViewer(): void {
+  openImageViewer(event: Event): void {
     if (Date.now() <= this.imageClickSuppressedUntil || !this.images.length) {
       this.imageClickSuppressedUntil = 0;
       return;
     }
-    if (this.isImageViewerOpen) return;
+    const viewer = this.imageViewer?.nativeElement;
+    if (this.isImageViewerOpen || !viewer) return;
+    this.imageViewerTrigger = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    viewer.showModal();
     this.previousBodyOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     this.isImageViewerOpen = true;
@@ -252,6 +279,9 @@ export class ProductDetailsComponent implements OnInit, OnDestroy {
   closeImageViewer(): void {
     if (!this.isImageViewerOpen) return;
     this.isImageViewerOpen = false;
+    this.imageViewer?.nativeElement.close();
+    if (this.imageViewerTrigger?.isConnected) this.imageViewerTrigger.focus({ preventScroll: true });
+    this.imageViewerTrigger = null;
     if (this.previousBodyOverflow !== null) {
       document.body.style.overflow = this.previousBodyOverflow;
       this.previousBodyOverflow = null;

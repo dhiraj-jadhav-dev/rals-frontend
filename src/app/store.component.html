@@ -2,10 +2,10 @@
   <picture class="hero-picture">
     <source *ngIf="heroBanner.mobileImageUrl" [srcset]="heroBanner.mobileImageUrl" media="(max-width: 700px)">
     <img class="hero-photo" [src]="heroDesktopImage"
-      [alt]="heroBanner.heading + ' ' + heroBanner.headingAccent">
+      alt="" fetchpriority="high">
   </picture>
   <div class="hero-shade"></div>
-  <p class="hero-load-error" *ngIf="heroError">{{ heroError }}</p>
+  <p class="hero-load-error" role="status" *ngIf="heroError">{{ heroError }}</p>
   <div class="hero-copy">
     <p class="eyebrow light-eyebrow" *ngIf="heroBanner.eyebrow">{{ heroBanner.eyebrow }}</p>
     <h1>{{ heroBanner.heading }}<br><span>{{ heroBanner.headingAccent }}</span></h1>
@@ -19,7 +19,7 @@
       {{ heroBanner.buttonText }} <span>↗</span>
     </a>
   </div>
-  <div class="hero-index"><b>01</b><span> / 03</span><i></i><i></i><i></i></div>
+  <div class="hero-index" aria-hidden="true"><b>01</b><span> / 03</span><i></i><i></i><i></i></div>
   <div class="hero-side-note">RALS STUDIO — EST. 2026</div>
 </section>
 
@@ -30,7 +30,11 @@
       <h2>TRENDING <span>NOW.</span></h2>
     </div>
     <div class="collection-tools">
-      <label class="search-box"><span>⌕</span><input [(ngModel)]="search" (ngModelChange)="applyFilters()"
+      <label class="search-box">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+        </svg>
+        <input aria-label="Search styles" [(ngModel)]="search" (ngModelChange)="applyFilters()"
           placeholder="Search styles"></label>
       <select [(ngModel)]="sort" (ngModelChange)="applyFilters()" aria-label="Sort products">
         <option value="featured">Featured</option>
@@ -40,12 +44,12 @@
     </div>
   </div>
   <div class="filter-pills">
-    <button [class.active]="activeCategory==='ALL'" (click)="chooseCategory('ALL')">ALL</button>
-    <button [class.active]="activeCategory==='shirt'" (click)="chooseCategory('shirt')">SHIRTS</button>
-    <button [class.active]="activeCategory==='t-shirt'" (click)="chooseCategory('t-shirt')">T-SHIRTS</button>
-    <button [class.active]="activeCategory==='bottom'" (click)="chooseCategory('bottom')">BOTTOMWEAR</button>
+    <button [class.active]="activeCategory==='ALL'" [attr.aria-pressed]="activeCategory==='ALL'" (click)="chooseCategory('ALL')">ALL</button>
+    <button [class.active]="activeCategory==='shirt'" [attr.aria-pressed]="activeCategory==='shirt'" (click)="chooseCategory('shirt')">SHIRTS</button>
+    <button [class.active]="activeCategory==='t-shirt'" [attr.aria-pressed]="activeCategory==='t-shirt'" (click)="chooseCategory('t-shirt')">T-SHIRTS</button>
+    <button [class.active]="activeCategory==='bottom'" [attr.aria-pressed]="activeCategory==='bottom'" (click)="chooseCategory('bottom')">BOTTOMWEAR</button>
   </div>
-  <p class="error-banner" *ngIf="error">{{error}}</p>
+  <p class="error-banner" role="alert" *ngIf="error">{{error}}</p>
   <div
     class="product-grid product-loading-grid"
     *ngIf="productsLoading"
@@ -57,28 +61,55 @@
       *ngFor="let skeleton of productSkeletons"
       aria-hidden="true">
       <div class="product-skeleton-image"></div>
-      <div class="product-skeleton-meta">
-        <div>
-          <span class="product-skeleton-line product-skeleton-title"></span>
-          <span class="product-skeleton-line product-skeleton-category"></span>
-        </div>
+      <div class="product-skeleton-meta product-meta">
+        <span class="product-skeleton-line product-skeleton-title"></span>
         <span class="product-skeleton-line product-skeleton-price"></span>
+        <span class="product-skeleton-line product-skeleton-category"></span>
+        <div class="product-swatches product-skeleton-swatches">
+          <span class="product-skeleton-line product-swatch"></span>
+          <span class="product-skeleton-line product-swatch"></span>
+          <span class="product-skeleton-line product-swatch"></span>
+        </div>
       </div>
     </div>
   </div>
 
   <div class="product-grid" *ngIf="!productsLoading && filtered.length">
     <article class="product-card" *ngFor="let p of filtered"
-      tabindex="0" role="link" [attr.aria-label]="'View ' + p.name"
-      (click)="onProductCardClick(p)" (keydown)="onCardKeydown($event, p)">
+      (click)="onProductCardClick(p)">
       <div class="product-visual"
         (touchstart)="startImageSwipe($event, p)"
         (touchend)="endImageSwipe($event, p)"
         (touchcancel)="cancelImageSwipe()">
-        <img [src]="image(p)" [alt]="p.name" loading="lazy" draggable="false">
+        <img [src]="image(p)" [alt]="p.name" loading="lazy" draggable="false"
+          (error)="useImageFallback($event)" tabindex="0" role="link" [attr.aria-label]="'View ' + p.name" (keydown)="onCardKeydown($event, p)">
         <span class="product-label" *ngIf="badge(p) as productBadge"
           [class.stock-label]="productBadge === 'OUT OF STOCK'"
           [class.lime-label]="productBadge === 'SALE'">{{productBadge}}</span>
+        <button type="button" class="product-card-action product-card-wishlist"
+          [attr.aria-label]="'Wishlist ' + p.name" [attr.aria-pressed]="api.isFavorite(p.id)"
+          (click)="$event.stopPropagation(); api.toggleFavorite(p)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.8 8.8C20.8 14 12 20 12 20S3.2 14 3.2 8.8A4.8 4.8 0 0 1 12 6.3a4.8 4.8 0 0 1 8.8 2.5Z"/>
+          </svg>
+        </button>
+        <div class="product-card-actions">
+          <button type="button" class="product-card-action"
+            [attr.aria-label]="'View details for ' + p.name" title="View product"
+            (click)="$event.stopPropagation(); onProductCardClick(p)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12s3.7-6.6 10-6.6S22 12 22 12s-3.7 6.6-10 6.6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+          <button type="button" class="product-card-action product-card-bag"
+            [attr.aria-label]="'Choose options for ' + p.name" title="Choose options"
+            [disabled]="badge(p) === 'OUT OF STOCK'"
+            (click)="$event.stopPropagation(); onProductCardClick(p)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 8h14l1.5 13h-17L5 8Z M9 10V6a3 3 0 0 1 6 0v4"/>
+            </svg>
+          </button>
+        </div>
         <div class="product-gallery-dots" *ngIf="imageCount(p) > 1"
           role="group" [attr.aria-label]="'Choose image of ' + p.name"
           (click)="$event.stopPropagation()">
@@ -91,43 +122,45 @@
         </div>
       </div>
       <div class="product-meta">
-        <div>
-          <h3>{{p.name}}</h3>
-          <p>{{p.category?.name || 'RALS ESSENTIAL'}}</p>
-        </div>
+        <h3>{{p.name}}</h3>
         <strong>{{p.price / 100 | currency:'INR':'symbol':'1.0-0'}}</strong>
+        <p class="product-category">{{p.category?.name || 'RALS ESSENTIAL'}}</p>
+        @if (cardColors.get(p.id); as colors) {
+          @if (colors.names.length) {
+            <div class="product-swatches" role="group"
+              [attr.aria-label]="'Available colors: ' + colors.names.join(', ')" [title]="colors.names.join(', ')">
+              @for (color of colors.swatches; track color.name) {
+                <span class="product-swatch" [style.background-color]="color.paint" [title]="color.name" aria-hidden="true"></span>
+              }
+              @if (!colors.swatches.length) {
+                <span class="product-swatch-count" aria-hidden="true">
+                  {{colors.names.length === 1 ? colors.names[0] : colors.names.length + ' colors'}}
+                </span>
+              } @else if (colors.names.length > colors.swatches.length) {
+                <span class="product-swatch-count" aria-hidden="true">+{{colors.names.length - colors.swatches.length}}</span>
+              }
+            </div>
+          }
+        }
+        <div class="product-price" *ngIf="p.compareAt && p.compareAt > p.price">
+          <del>{{p.compareAt / 100 | currency:'INR':'symbol':'1.0-0'}}</del>
+          <span>{{((p.compareAt - p.price) / p.compareAt * 100) | number:'1.0-0'}}% OFF</span>
+        </div>
       </div>
-      <div class="product-price" *ngIf="p.compareAt && p.compareAt > p.price"><del>{{p.compareAt / 100 |
-          currency:'INR':'symbol':'1.0-0'}}</del><span>{{((p.compareAt-p.price)/p.compareAt*100) | number:'1.0-0'}}%
-          OFF</span></div>
     </article>
   </div>
-  <div class="empty-state" *ngIf="!productsLoading && !error && !filtered.length">
+  <div class="empty-state" role="status" *ngIf="!productsLoading && !error && !filtered.length">
       <span>✳</span>
       <h3>No styles found</h3>
       <p>Try another search or category.</p>
   </div>
 </section>
 
-<section class="campaign-banner">
-  <div class="campaign-image"><img
-      src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=85"
-      alt="RALS summer collection"></div>
-  <div class="campaign-copy">
-    <p class="eyebrow">THE NEW ROTATION</p>
-    <h2>YOUR STYLE.<br>YOUR RULES.</h2>
-    <p>Fresh fits. Clean silhouettes. No compromises.</p><a href="#collection" class="btn btn-dark">EXPLORE THE DROP
-      ↗</a>
-  </div>
-  <div class="campaign-offer"><strong>10<span>%</span></strong><b>OFF YOUR<br>FIRST ORDER</b><small>USE
-      CODE</small><em>RALS10</em></div>
-</section>
-
 <section class="benefit-row">
-  <div><span>↗</span><b>FREE SHIPPING</b><small>On orders above ₹999</small></div>
-  <div><span>⟳</span><b>EASY RETURNS</b><small>7-day return policy</small></div>
-  <div><span>▣</span><b>SECURE PAYMENTS</b><small>UPI, cards & net banking</small></div>
-  <div><span>⌂</span><b>CASH ON DELIVERY</b><small>Available across India</small></div>
+  <div><span aria-hidden="true">↗</span><b>FREE SHIPPING</b><small>On orders above ₹999</small></div>
+  <div><span aria-hidden="true">⟳</span><b>EASY RETURNS</b><small>7-day return policy</small></div>
+  <div><span aria-hidden="true">▣</span><b>SECURE PAYMENTS</b><small>UPI, cards & net banking</small></div>
+  <div><span aria-hidden="true">⌂</span><b>CASH ON DELIVERY</b><small>Available across India</small></div>
 </section>
 
 <div class="floating-bag" *ngIf="cartCount > 0"><span>YOUR BAG · {{cartCount}} ITEM(S)</span><button

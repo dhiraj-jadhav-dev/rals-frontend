@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { CurrencyPipe, DatePipe, NgFor, NgIf, UpperCasePipe } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   AddressMutation,
   ApiService,
@@ -18,6 +18,7 @@ import {
   templateUrl: './profile.component.html',
 })
 export class ProfileComponent implements OnInit {
+  private readonly router = inject(Router);
   api = inject(ApiService);
 
   user: UserProfile | null = null;
@@ -246,9 +247,11 @@ export class ProfileComponent implements OnInit {
 
   logout(): void {
     this.api.logout();
+    void this.router.navigate(['/login'], { replaceUrl: true });
   }
 
   private setUser(user: UserProfile): void {
+    if (!this.api.user$.value) return;
     this.user = user;
     this.addresses = user.addresses ?? [];
     this.setProfileForm(user);

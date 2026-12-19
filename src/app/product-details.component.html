@@ -1,168 +1,192 @@
-<main class="product-details-page">
-  <div class="product-detail-breadcrumb">
-    <a routerLink="/">HOME</a><span>/</span>
-    <span>{{ product?.name || "PRODUCT" }}</span>
-  </div>
+<div class="product-details-page">
+  <nav class="product-detail-breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/">HOME</a><span aria-hidden="true">/</span>
+    <span aria-current="page">{{ product?.name || "PRODUCT" }}</span>
+  </nav>
 
-  <div class="product-detail-message" *ngIf="loading">LOADING PRODUCT...</div>
-  <div class="product-detail-message product-detail-error" *ngIf="!loading && error">
+  <div class="product-detail-grid" *ngIf="loading" role="status" aria-label="Loading product">
+    <div class="product-detail-main-image product-skeleton-image" aria-hidden="true"></div>
+    <div class="product-detail-placeholder" aria-hidden="true">
+      <span class="product-skeleton-line"></span>
+      <span class="product-skeleton-line"></span>
+      <span class="product-skeleton-line"></span>
+      <span class="product-skeleton-line"></span>
+      <span class="product-skeleton-line"></span>
+      <span class="product-skeleton-line"></span>
+    </div>
+  </div>
+  <div class="product-detail-message product-detail-error" role="alert" *ngIf="!loading && error">
     <p>{{ error }}</p>
     <a class="detail-button detail-button-dark" routerLink="/">BACK TO SHOP</a>
   </div>
 
   <div class="product-detail-grid" *ngIf="!loading && product as p">
+    @let isFavourite = api.isFavorite(p.id);
+    @let inStock = selectedColor ? colorHasStock(selectedColor) : hasAvailableStock(p);
     <section class="product-detail-gallery" aria-label="Product images">
       <div class="product-detail-main-image"
         (touchstart)="startImageSwipe($event)"
         (touchend)="endImageSwipe($event)"
         (touchcancel)="cancelImageSwipe()">
         <button type="button" class="product-detail-image-trigger"
-          [attr.aria-label]="'View larger image of ' + p.name"
-          (click)="openImageViewer()">
-          <img [src]="mainImage" [alt]="mainImageAlt" draggable="false"
-            [class.changing]="isImageTransitioning">
+          [attr.aria-label]="'View larger image of ' + p.name" [disabled]="!images.length"
+          (click)="openImageViewer($event)">
+          <img fetchpriority="high" [src]="mainImage" [alt]="mainImageAlt" draggable="false"
+            (error)="useImageFallback($event)" [class.changing]="isImageTransitioning">
         </button>
         <div class="detail-gallery-arrows" *ngIf="images.length > 1">
-          <button type="button" aria-label="Previous image" (click)="stepImage(-1)">‹</button>
-          <button type="button" aria-label="Next image" (click)="stepImage(1)">›</button>
+          <button type="button" class="detail-image-control" aria-label="Previous image" (click)="stepImage(-1)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
+          </button>
+          <button type="button" class="detail-image-control" aria-label="Next image" (click)="stepImage(1)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg>
+          </button>
         </div>
+        <button type="button" class="detail-image-control detail-image-favorite"
+          [attr.aria-label]="'Favourite ' + p.name" [attr.aria-pressed]="isFavourite" (click)="toggleFavorite()">
+          <ng-container *ngTemplateOutlet="heartIcon"></ng-container>
+        </button>
+        <button type="button" class="detail-image-control detail-image-expand" *ngIf="images.length"
+          aria-label="Open image viewer" (click)="openImageViewer($event)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M3 3l6 6m12-6-6 6M3 21l6-6m12 6-6-6"/></svg>
+        </button>
       </div>
-      <div class="product-detail-thumbnails" *ngIf="images.length > 1">
+      <div class="product-detail-thumbnails" *ngIf="images.length > 1" role="group" aria-label="Choose product image">
         <button type="button" *ngFor="let image of images; let i = index"
           [class.active]="i === selectedImageIndex"
+          [attr.aria-pressed]="i === selectedImageIndex"
           [attr.aria-label]="'Show product image ' + (i + 1)"
           (click)="changeImage(i)">
-          <img [src]="image.url" [alt]="image.alt || (p.name + ' image ' + (i + 1))">
+          <img [src]="image.url" alt="" loading="lazy" (error)="useImageFallback($event)">
         </button>
       </div>
     </section>
 
-    <section class="product-detail-info">
-      <p class="eyebrow">{{ p.category?.name || "RALS ESSENTIALS" }}</p>
-      <h1>{{ p.name }}</h1>
+    <section class="product-detail-info" aria-labelledby="product-name">
+      <p class="product-detail-category">{{ p.category?.name || "RALS ESSENTIALS" }}</p>
+      <h1 id="product-name">{{ p.name }}</h1>
       <div class="product-detail-price">
         <strong>{{ p.price / 100 | currency:'INR':'symbol':'1.0-0' }}</strong>
         <del *ngIf="p.compareAt && p.compareAt > p.price">
           {{ p.compareAt / 100 | currency:'INR':'symbol':'1.0-0' }}
         </del>
-        <span class="detail-sale" *ngIf="discountPercentage">
-          {{ discountPercentage }}% OFF
-        </span>
+        <span class="detail-sale" *ngIf="discountPercentage">{{ discountPercentage }}% OFF</span>
       </div>
-      <p class="product-detail-description">{{ p.description }}</p>
-      <button class="detail-favorite-button" type="button" (click)="toggleFavorite()">
-        {{ api.isFavorite(p.id) ? "♥ REMOVE FROM FAVOURITES" : "♡ ADD TO FAVOURITES" }}
-      </button>
-      <p class="detail-availability" *ngIf="hasAvailableStock(p)">
-        <span></span> IN STOCK
-      </p>
-      <p class="detail-availability detail-unavailable" *ngIf="!hasAvailableStock(p)">
-        OUT OF STOCK
-      </p>
+      <p class="product-detail-description" *ngIf="p.description">{{ p.description }}</p>
 
-      <div class="detail-option" *ngIf="colors.length > 1">
-        <div class="detail-option-heading"><strong>COLOUR</strong><span>{{ selectedColor || "SELECT A COLOUR" }}</span></div>
-        <div class="detail-color-options">
-          <button type="button" *ngFor="let color of colors"
-            [class.selected]="selectedColor === color"
-            [disabled]="!colorHasStock(color)"
-            (click)="selectColor(color)">
-            {{ color }}<small *ngIf="!colorHasStock(color)"> · SOLD OUT</small>
-          </button>
-        </div>
-      </div>
-      <div class="detail-option" *ngIf="colors.length === 1">
-        <div class="detail-option-heading"><strong>COLOUR</strong><span>{{ colors[0] }}</span></div>
+      <div class="detail-availability" role="status" [class.detail-unavailable]="!inStock">
+        <span class="detail-stock-dot" aria-hidden="true"></span>
+        <strong>{{ inStock ? "IN STOCK" : "OUT OF STOCK" }}</strong>
+        <span class="detail-stock-count" *ngIf="selectedVariant && availableStock > 0">{{ availableStock }} AVAILABLE</span>
       </div>
 
-      <div class="detail-option">
+      <div class="detail-option" *ngIf="displayColors.length">
         <div class="detail-option-heading">
-          <strong>SIZE</strong>
-          <span *ngIf="selectedSize">SELECTED: {{ selectedSize }}</span>
-          <span *ngIf="!selectedSize && colors.length > 1">SELECT A COLOUR FIRST</span>
+          <strong>Colour:</strong><span>{{ selectedColor || "Select a colour" }}</span>
         </div>
-        <div class="detail-size-options">
-          <button type="button" *ngFor="let size of sizes"
-            [class.selected]="selectedSize === size"
-            [disabled]="!selectedColor || !variantForSize(size) || variantForSize(size)?.stock === 0"
-            [attr.aria-label]="size + (variantForSize(size)?.stock ? ', in stock' : ', out of stock')"
-            (click)="selectSize(size)">
-            {{ size }}
-            <small *ngIf="selectedColor && (!variantForSize(size) || variantForSize(size)?.stock === 0)">
-              OUT OF STOCK
-            </small>
-          </button>
+        <div class="detail-color-options" role="group" aria-label="Colour">
+          @for (color of displayColors; track color) {
+            @let paint = colorPaint(color);
+            <button type="button" [class.selected]="selectedColor === color"
+              [attr.aria-pressed]="selectedColor === color"
+              [attr.aria-label]="color + (colorHasStock(color) ? '' : ', out of stock')" [title]="color"
+              [disabled]="displayColors.length === 1 || !colorHasStock(color)"
+              [class.detail-colour-unavailable]="!colorHasStock(color)" (click)="selectColor(color)">
+              @if (paint) {
+                <span class="detail-colour-swatch" [style.background-color]="paint" aria-hidden="true"></span>
+              } @else {
+                <span>{{ color }}</span>
+              }
+            </button>
+          }
         </div>
       </div>
 
-      <div class="detail-stock-count" *ngIf="selectedVariant && availableStock > 0">
-        {{ availableStock }} AVAILABLE
+      <div class="detail-option" *ngIf="displaySizes.length">
+        <div class="detail-option-heading">
+          <strong>Size:</strong>
+          <span *ngIf="selectedSize">{{ selectedSize }}</span>
+          <span *ngIf="!selectedColor && displayColors.length > 1">Select a colour first</span>
+        </div>
+        <div class="detail-size-options" role="group" aria-label="Size">
+          @for (size of displaySizes; track size) {
+            @let variant = variantForSize(size);
+            @let unavailable = !!selectedColor && (!variant || variant.stock === 0);
+            <button type="button" [class.selected]="selectedSize === size" [class.detail-size-unavailable]="unavailable"
+              [attr.aria-pressed]="selectedSize === size" [disabled]="!selectedColor || unavailable"
+              [attr.aria-label]="!selectedColor ? size : size + (unavailable ? ', out of stock' : ', in stock')"
+              (click)="selectSize(size)">
+              {{ size }}
+              <small *ngIf="unavailable">OUT OF STOCK</small>
+            </button>
+          }
+        </div>
       </div>
 
-      <div class="detail-purchase-row" *ngIf="selectedVariant">
-        <div class="detail-quantity" aria-label="Quantity">
+      <div class="detail-purchase-row">
+        <div class="detail-quantity" role="group" aria-label="Quantity">
           <button type="button" aria-label="Decrease quantity" (click)="decreaseQuantity()"
-            [disabled]="quantity <= 1">−</button>
+            [disabled]="!selectedVariant || quantity <= 1">&#8722;</button>
           <span>{{ quantity }}</span>
           <button type="button" aria-label="Increase quantity" (click)="increaseQuantity()"
-            [disabled]="quantity >= maxQuantity">+</button>
+            [disabled]="!selectedVariant || quantity >= maxQuantity">+</button>
         </div>
-        <span class="detail-stock-warning" *ngIf="maxQuantity === 0">
-          {{ availableStock < maxCartItemQuantity
-            ? "Available units are already in your bag."
-            : "Maximum " + maxCartItemQuantity + " per size per order." }}
-        </span>
+        <button class="detail-button detail-add-button" type="button" (click)="addToCart()"
+          [disabled]="!selectedVariant || maxQuantity < quantity || availableStock < 1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1.5 13h-17L5 8Z M9 10V6a3 3 0 0 1 6 0v4"/></svg>
+          ADD TO BAG
+        </button>
+        <button class="detail-button detail-favorite-button" [attr.aria-pressed]="isFavourite"
+          type="button" (click)="toggleFavorite()">
+          <ng-container *ngTemplateOutlet="heartIcon"></ng-container>
+          {{ isFavourite ? "REMOVE FROM FAVOURITES" : "ADD TO FAVOURITES" }}
+        </button>
       </div>
-
-      <button class="detail-button detail-add-button" type="button" (click)="addToCart()"
-        [disabled]="!selectedVariant || maxQuantity < quantity || availableStock < 1">
-        ADD TO BAG <span>↗</span>
-      </button>
-      <p class="detail-add-success" *ngIf="added">
+      <p class="detail-stock-warning" *ngIf="selectedVariant && maxQuantity === 0">
+        {{ availableStock < maxCartItemQuantity
+          ? "Available units are already in your bag."
+          : "Maximum " + maxCartItemQuantity + " per size per order." }}
+      </p>
+      <p class="detail-add-success" role="status" *ngIf="added">
         Added to your bag. <a routerLink="/cart">VIEW BAG</a>
       </p>
-      <p class="detail-login-note">Secure checkout · Easy 7-day returns</p>
+
+      <ul class="detail-benefits" aria-label="Shopping benefits">
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 17V5h13v12M14 9h4l4 5v3h-3M14 17H8m9 2a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM1 17h3"/></svg>
+          <span><strong>Free Shipping</strong><small>On orders above &#8377;999</small></span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10a9 9 0 0 0-17-3m19 0-2 4-4-2M3 14a9 9 0 0 0 17 3M1 17l2-4 4 2"/></svg>
+          <span><strong>Easy Returns</strong><small>Within 7 days</small></span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v6c0 5 4 8 9 10 5-2 9-5 9-10V6l-9-4Zm-4 10 3 3 5-6"/></svg>
+          <span><strong>Secure Checkout</strong><small>Online or cash on delivery</small></span>
+        </li>
+      </ul>
     </section>
   </div>
 
-  <div
-    *ngIf="isImageViewerOpen"
-    class="image-viewer-backdrop"
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
+  <dialog #imageViewer class="image-viewer-backdrop"
     [attr.aria-label]="(product?.name || 'Product') + ' image viewer'"
-    (click)="closeImageViewer()">
-    <button
-      type="button"
-      class="image-viewer-close"
-      aria-label="Close image viewer"
-      (click)="closeImageViewer()">
-      ×
-    </button>
-    <button
-      *ngIf="images.length > 1"
-      type="button"
-      class="image-viewer-arrow image-viewer-previous"
-      aria-label="Previous image"
-      (click)="stepImage(-1); $event.stopPropagation()">
-      ‹
-    </button>
-    <img
-      class="image-viewer-full"
-      [src]="mainImage"
-      [alt]="mainImageAlt"
-      (click)="$event.stopPropagation()">
-    <button
-      *ngIf="images.length > 1"
-      type="button"
-      class="image-viewer-arrow image-viewer-next"
-      aria-label="Next image"
-      (click)="stepImage(1); $event.stopPropagation()">
-      ›
-    </button>
-    <span *ngIf="images.length > 1" class="image-viewer-count">
-      {{ selectedImageIndex + 1 }} / {{ images.length }}
-    </span>
-  </div>
-</main>
+    (cancel)="$event.preventDefault(); closeImageViewer()"
+    (click)="$event.target === imageViewer && closeImageViewer()">
+    <button type="button" class="image-viewer-close" aria-label="Close image viewer" autofocus
+      (click)="closeImageViewer()">&times;</button>
+    @if (isImageViewerOpen) {
+      <button *ngIf="images.length > 1" type="button" class="image-viewer-arrow image-viewer-previous"
+        aria-label="Previous image" (click)="stepImage(-1)">&lsaquo;</button>
+      <img class="image-viewer-full" [src]="mainImage" [alt]="mainImageAlt" (error)="useImageFallback($event)">
+      <button *ngIf="images.length > 1" type="button" class="image-viewer-arrow image-viewer-next"
+        aria-label="Next image" (click)="stepImage(1)">&rsaquo;</button>
+      <span *ngIf="images.length > 1" class="image-viewer-count">{{ selectedImageIndex + 1 }} / {{ images.length }}</span>
+    }
+  </dialog>
+</div>
+
+<ng-template #heartIcon>
+  <svg class="detail-heart-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M20.8 8.8C20.8 14 12 20 12 20S3.2 14 3.2 8.8A4.8 4.8 0 0 1 12 6.3a4.8 4.8 0 0 1 8.8 2.5Z"/>
+  </svg>
+</ng-template>

@@ -60,6 +60,12 @@ const DEFAULT_HERO_BANNER: HeroBanner = {
 })
 export class AdminComponent implements OnInit {
   private api = inject(ApiService);
+  private readonly mobileViewport = window.matchMedia("(max-width: 767px)");
+  mobileNavigation = this.mobileViewport.matches;
+  private readonly syncNavigation = (event: MediaQueryListEvent) => {
+    this.mobileNavigation = event.matches;
+  };
+
   activeTab: AdminTab = "overview";
   orders: any[] = [];
   products: Product[] = [];
@@ -106,11 +112,13 @@ export class AdminComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.mobileViewport.addEventListener("change", this.syncNavigation);
     this.load();
     this.loadHeroBanner();
   }
 
   ngOnDestroy(): void {
+    this.mobileViewport.removeEventListener("change", this.syncNavigation);
     this.clearPendingImages();
     this.clearHeroPreviews();
   }

@@ -142,7 +142,7 @@ export class ApiService {
   private http = inject(HttpClient);
   private router = inject(Router);
 
-  private base = "https://rals-backend.onrender.com/api";
+  private base = "https://api-rals.onrender.com/api";
 
   private favoritesKey = "rals_favorites";
 

@@ -4,6 +4,11 @@ import { FormsModule } from "@angular/forms";
 import { ApiService, HeroBanner, Product } from "./api.service";
 import { Router, RouterLink } from "@angular/router";
 
+interface CardColors {
+  names: string[];
+  swatches: { name: string; paint: string }[];
+}
+
 const DEFAULT_HERO_BANNER: HeroBanner = {
   id: "home",
   desktopImageUrl: null,
@@ -31,6 +36,7 @@ export class StoreComponent implements OnInit {
 
   products: Product[] = [];
   filtered: Product[] = [];
+  readonly cardColors = new Map<string, CardColors>();
   productSkeletons = [0, 1, 2, 3];
   productsLoading = true;
   heroBanner = DEFAULT_HERO_BANNER;
@@ -101,8 +107,10 @@ export class StoreComponent implements OnInit {
     this.api.products().subscribe({
       next: (products) => {
         this.products = products || [];
+        this.cardColors.clear();
         for (const product of this.products) {
           this.selectedImage[product.id] ??= 0;
+          this.cardColors.set(product.id, this.getCardColors(product));
         }
         this.error = "";
         this.applyFilters();
@@ -178,6 +186,35 @@ export class StoreComponent implements OnInit {
     }
 
     return this.fallback;
+  }
+
+  private getCardColors(product: Product): CardColors {
+    const colors = new Map<string, string>();
+    for (const variant of product.variants ?? []) {
+      const name = variant.color?.trim();
+      if (name && variant.stock > 0) colors.set(name.toLowerCase(), name);
+    }
+
+    const swatches: CardColors["swatches"] = [];
+    for (const [key, name] of colors) {
+      const paint = key.replace(/\s+/g, "");
+      // Display a swatch only when the catalog value provides a valid, opaque color.
+      if (
+        /^(?:#[0-9a-f]{3}(?:[0-9a-f]{3})?|[a-z]+)$/.test(paint) &&
+        !["currentcolor", "transparent", "inherit", "initial", "unset", "revert", "revertlayer"].includes(paint) &&
+        CSS.supports("color", paint)
+      ) {
+        swatches.push({ name, paint });
+        if (swatches.length === 3) break;
+      }
+    }
+
+    return { names: [...colors.values()], swatches };
+  }
+
+  useImageFallback(event: Event): void {
+    const image = event.currentTarget as HTMLImageElement;
+    if (image.src !== this.fallback) image.src = this.fallback;
   }
 
   imageCount(p: Product): number {
