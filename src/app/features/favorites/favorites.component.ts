@@ -2,7 +2,7 @@ import { Component, inject, OnInit, OnDestroy } from "@angular/core";
 import { CurrencyPipe, NgFor, NgIf, DecimalPipe } from "@angular/common";
 import { Router, RouterLink } from "@angular/router";
 import { Subscription } from "rxjs";
-import { ApiService, Product } from "./api.service";
+import { ApiService, Product } from "../../core/api.service";
 
 @Component({
   selector: "app-favorites",

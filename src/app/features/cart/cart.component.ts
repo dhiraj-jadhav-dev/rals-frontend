@@ -6,7 +6,7 @@ import {
   CartEntry,
   MAX_CART_ITEM_QUANTITY,
   Product,
-} from "./api.service";
+} from "../../core/api.service";
 
 interface CartDisplayItem extends CartEntry {
   product?: Product;

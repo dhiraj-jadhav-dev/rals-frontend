@@ -1,6 +1,6 @@
 import { Component, inject, OnInit } from "@angular/core";
 import { NgFor, NgIf, CurrencyPipe, DatePipe } from "@angular/common";
-import { ApiService } from "./api.service";
+import { ApiService } from "../../core/api.service";
 import { RouterLink } from "@angular/router";
 @Component({
   selector: "app-orders",

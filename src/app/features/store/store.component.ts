@@ -1,7 +1,7 @@
 import { Component, inject, OnInit } from "@angular/core";
 import { CurrencyPipe, DecimalPipe, NgFor, NgIf } from "@angular/common";
 import { FormsModule } from "@angular/forms";
-import { ApiService, HeroBanner, Product } from "./api.service";
+import { ApiService, HeroBanner, Product } from "../../core/api.service";
 import { Router, RouterLink } from "@angular/router";
 
 interface CardColors {

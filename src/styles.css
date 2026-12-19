@@ -858,16 +858,29 @@ app-root:has(app-store .floating-bag) {
   letter-spacing: 1px;
   color: var(--lime);
 }
+.footer-link,
 .footer-link-disabled,
 .footer-note {
   font-size: 12px;
 }
+.footer-link,
 .footer-link-disabled {
   display: flex;
   align-items: center;
   min-height: 30px;
   color: #999;
 }
+.footer-link { text-decoration: none; }
+.footer-link:hover { color: #fff; }
+.info-page {
+  max-width: 900px;
+  min-height: 55vh;
+  margin: 0 auto;
+  padding: 72px 7%;
+  line-height: 1.7;
+}
+.info-page h1 { margin: 0 0 24px; font-size: clamp(32px, 5vw, 48px); }
+.info-page p { max-width: 680px; }
 .footer-note {
   color: #bbb;
   align-self: end;

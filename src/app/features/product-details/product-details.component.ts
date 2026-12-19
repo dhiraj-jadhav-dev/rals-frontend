@@ -8,7 +8,7 @@ import {
   MAX_CART_ITEM_QUANTITY,
   Product,
   Variant,
-} from "./api.service";
+} from "../../core/api.service";
 
 const AVAILABLE_SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 const FALLBACK_IMAGE =

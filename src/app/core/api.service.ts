@@ -1,7 +1,7 @@
 import { Injectable, inject } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { Router } from "@angular/router";
-import { BehaviorSubject, map, tap } from "rxjs";
+import { BehaviorSubject, EMPTY, expand, map, reduce, tap } from "rxjs";
 
 declare global {
   interface Window {
@@ -142,7 +142,7 @@ export class ApiService {
   private http = inject(HttpClient);
   private router = inject(Router);
 
-  private base = "https://api-rals.onrender.com/api";
+  private base = window.RALS_API_BASE_URL?.trim().replace(/\/+$/, '') || "https://api-rals.onrender.com/api";
 
   private favoritesKey = "rals_favorites";
 
@@ -159,9 +159,17 @@ export class ApiService {
     JSON.parse(localStorage.getItem("rals_user") || "null"),
   );
 
+  constructor() {
+    window.addEventListener('rals-session-expired', () => this.user$.next(null));
+  }
+
   // PRODUCTS
   products() {
-    return this.http.get<Product[]>(`${this.base}/products`);
+    const page = (cursor?: string) => this.http.get<Product[]>(`${this.base}/products`, cursor ? { params: { cursor } } : {});
+    return page().pipe(
+      expand(items => items.length === 100 ? page(items[items.length - 1].id) : EMPTY),
+      reduce((all, items) => all.concat(items), [] as Product[]),
+    );
   }
 
   adminProducts() {
@@ -332,8 +340,12 @@ export class ApiService {
   }
 
   // ORDERS
-  createOrder(payload: any) {
-    return this.http.post<any>(`${this.base}/orders`, payload);
+  createOrder(payload: any, key: string) {
+    return this.http.post<any>(`${this.base}/orders`, payload, { headers: { 'Idempotency-Key': key } });
+  }
+
+  paymentMethods() {
+    return this.http.get<{ cashfreeEnabled: boolean; cashfreeMode: 'sandbox' | 'production' }>(`${this.base}/payments/methods`);
   }
 
   myOrders() {

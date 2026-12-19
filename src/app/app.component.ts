@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { IsActiveMatchOptions, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AsyncPipe } from '@angular/common';
-import { ApiService } from './api.service';
+import { ApiService } from './core/api.service';
 
 @Component({
   selector: 'app-root',

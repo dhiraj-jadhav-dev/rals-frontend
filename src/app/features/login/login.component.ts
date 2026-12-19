@@ -2,7 +2,7 @@ import { Component, inject } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { NgIf } from "@angular/common";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
-import { ApiService } from "./api.service";
+import { ApiService } from "../../core/api.service";
 @Component({
   selector: "app-login",
   standalone: true,

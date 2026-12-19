@@ -15,7 +15,7 @@
           <label>PIN CODE<input name="postalCode" autocomplete="shipping postal-code" inputmode="numeric" [(ngModel)]="address.postalCode" placeholder="6-digit PIN" required></label>
         </div>
         <div class="step-title payment-step"><span>02</span><div><h2>PAYMENT METHOD</h2><p>Choose how you'd like to pay.</p></div></div>
-        <label class="payment-option"><input type="radio" name="payment" [(ngModel)]="paymentMethod" value="CASHFREE"><span><b>Pay online</b><small>UPI · Cards · Net Banking</small></span><strong>↗</strong></label>
+        <label class="payment-option" *ngIf="cashfreeEnabled"><input type="radio" name="payment" [(ngModel)]="paymentMethod" value="CASHFREE"><span><b>Pay online</b><small>UPI · Cards · Net Banking</small></span><strong>↗</strong></label>
         <label class="payment-option"><input type="radio" name="payment" [(ngModel)]="paymentMethod" value="COD"><span><b>Cash on delivery</b><small>Pay when your order arrives</small></span><strong>₹</strong></label>
         <p class="error-banner" role="alert" *ngIf="error">{{error}}</p>
         <button class="btn btn-lime full-width" [attr.aria-busy]="busy" [disabled]="busy">{{busy ? 'PLEASE WAIT…' : 'PLACE ORDER ↗'}}</button>

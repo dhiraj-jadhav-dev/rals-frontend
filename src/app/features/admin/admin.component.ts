@@ -13,7 +13,7 @@ import {
   ProductMutation,
   UploadedProductImage,
   Variant,
-} from "./api.service";
+} from "../../core/api.service";
 
 interface ProductDraft {
   name: string;

@@ -9,7 +9,7 @@ import {
   ProfileUpdate,
   SavedAddress,
   UserProfile,
-} from './api.service';
+} from '../../core/api.service';
 
 @Component({
   selector: 'app-profile',
