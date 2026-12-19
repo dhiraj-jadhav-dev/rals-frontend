@@ -93,23 +93,6 @@
             <path d="M20.8 8.8C20.8 14 12 20 12 20S3.2 14 3.2 8.8A4.8 4.8 0 0 1 12 6.3a4.8 4.8 0 0 1 8.8 2.5Z"/>
           </svg>
         </button>
-        <div class="product-card-actions">
-          <button type="button" class="product-card-action"
-            [attr.aria-label]="'View details for ' + p.name" title="View product"
-            (click)="$event.stopPropagation(); onProductCardClick(p)">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M2 12s3.7-6.6 10-6.6S22 12 22 12s-3.7 6.6-10 6.6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>
-            </svg>
-          </button>
-          <button type="button" class="product-card-action product-card-bag"
-            [attr.aria-label]="'Choose options for ' + p.name" title="Choose options"
-            [disabled]="badge(p) === 'OUT OF STOCK'"
-            (click)="$event.stopPropagation(); onProductCardClick(p)">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 8h14l1.5 13h-17L5 8Z M9 10V6a3 3 0 0 1 6 0v4"/>
-            </svg>
-          </button>
-        </div>
         <div class="product-gallery-dots" *ngIf="imageCount(p) > 1"
           role="group" [attr.aria-label]="'Choose image of ' + p.name"
           (click)="$event.stopPropagation()">
